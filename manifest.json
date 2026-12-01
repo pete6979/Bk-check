@@ -1,13 +1,10 @@
 {
-  "id": "./",
   "name": "BK SureCheck",
-  "short_name": "BK SureCheck",
+  "short_name": "SureCheck",
   "description": "ระบบตรวจสอบความถูกต้องของสินค้าขั้นตอน Picking และ Verification",
-  "lang": "th-TH",
-  "start_url": "./",
+  "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "orientation": "any",
   "background_color": "#f2f5f8",
   "theme_color": "#123047",
   "icons": [
