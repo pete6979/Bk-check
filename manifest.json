@@ -1,11 +1,11 @@
 {
   "name": "BK SureCheck",
   "short_name": "SureCheck",
-  "description": "ระบบตรวจสอบความถูกต้องของสินค้าขั้นตอน Picking และ Verification",
+  "description": "ระบบสร้างบิลจากใบส่งสินค้าและตรวจสอบสินค้าแบบ One-pass Scan",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f2f5f8",
+  "background_color": "#123047",
   "theme_color": "#123047",
   "icons": [
     {

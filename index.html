@@ -4,160 +4,242 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#123047">
-<meta name="description" content="BK SureCheck ระบบตรวจสอบความถูกต้องของสินค้าขั้นตอน Picking และ Verification">
+<meta name="description" content="BK SureCheck ระบบสร้างบิลจากใบส่งสินค้าและตรวจสอบสินค้าแบบ One-pass Scan">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <link rel="apple-touch-icon" href="./icon-192.png">
-<title>BK SureCheck</title>
+<title>BK SureCheck · One-pass</title>
 <style>
-:root{color-scheme:light;--bg:#f2f5f8;--card:#fff;--fg:#173047;--muted:#657786;--line:#dce4eb;--blue:#176b91;--green:#13834b;--red:#c0392b;--amber:#bd7600;--softgreen:#d9f5e5;--softred:#ffe1de;--softamber:#fff0cf}
-body.dark{color-scheme:dark;--bg:#101820;--card:#1c2934;--fg:#edf4f8;--muted:#a8bac8;--line:#344654;--blue:#54b4df;--green:#45c982;--red:#ff756a;--amber:#ffc15c;--softgreen:#164a32;--softred:#572723;--softamber:#51401e}
+:root{color-scheme:light;--bg:#f2f5f8;--card:#fff;--fg:#173047;--muted:#657786;--line:#dce4eb;--blue:#176b91;--green:#13834b;--red:#c0392b;--amber:#bd7600}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px system-ui,-apple-system,"Segoe UI",sans-serif}
-header{background:#123047;color:#fff;padding:14px max(15px,env(safe-area-inset-left));position:sticky;top:0;z-index:5}h1{font-size:20px;margin:0}header small{opacity:.88}#pwaStatus{font-size:12px;color:#d8edf7;margin-top:4px}
-main{max-width:900px;margin:auto;padding:10px 12px calc(100px + env(safe-area-inset-bottom))}
-nav{display:flex;gap:7px;overflow:auto;margin:10px 0}button{border:0;border-radius:11px;padding:12px;font-size:14px;font-weight:700;background:var(--blue);color:#fff;min-height:44px;cursor:pointer;white-space:nowrap}button:disabled{opacity:.42;cursor:not-allowed}button.secondary{background:var(--line);color:var(--fg)}button.good{background:var(--green)}button.danger{background:var(--red)}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:11px 0;box-shadow:0 2px 8px #10203008}h2{font-size:18px;margin:0 0 10px}h3{font-size:15px;margin:10px 0 6px}
-label{display:block;font-weight:700;margin:9px 0 5px}input,select,textarea{width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--fg);font:inherit;min-height:44px}textarea{min-height:100px;resize:vertical}.row{display:flex;gap:8px}.row>*{flex:1;min-width:0}.muted{color:var(--muted);font-size:13px}.hidden{display:none!important}.item{padding:10px 0;border-bottom:1px solid var(--line)}.item:last-child{border-bottom:0}.itemtop{display:flex;justify-content:space-between;gap:8px;align-items:center}.stat{background:var(--bg);padding:10px;border-radius:10px;min-width:0}.stat b{display:block;font-size:22px;overflow-wrap:anywhere}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-#result{padding:14px;border-radius:11px;text-align:center;font-weight:800;background:var(--bg);margin:10px 0;overflow-wrap:anywhere}#result.good{background:var(--softgreen);color:var(--green)}#result.bad{background:var(--softred);color:var(--red)}#result.warn{background:var(--softamber);color:var(--amber)}
-.progress{height:9px;background:var(--line);border-radius:10px;overflow:hidden;margin:10px 0}.progress div{height:100%;background:var(--green);width:0;transition:width .15s}
-.pill{display:inline-block;padding:4px 9px;border-radius:20px;background:var(--line);font-size:12px;font-weight:700}.pill.good{background:var(--softgreen);color:var(--green)}.pill.warn{background:var(--softamber);color:var(--amber)}.phase{border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0}.phase.active{border:2px solid var(--blue)}
-footer{position:fixed;bottom:0;left:0;right:0;display:flex;gap:6px;background:var(--card);border-top:1px solid var(--line);padding:7px 7px calc(7px + env(safe-area-inset-bottom));z-index:5}footer button{flex:1;font-size:12px;padding:9px 5px}
-#reader video{width:100%;max-height:300px;object-fit:cover;border-radius:10px;margin-top:8px}.hint{padding:9px;border-radius:9px;background:var(--bg);font-size:12px;color:var(--muted);margin-top:8px}
-@media(min-width:650px){main{padding-left:20px;padding-right:20px}.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+header{background:#123047;color:white;padding:12px 15px;position:sticky;top:0;z-index:5}.brand-head{display:flex;align-items:center;gap:11px}h1{font-size:20px;margin:0}.brand-logo{width:48px;height:48px;object-fit:cover;border-radius:12px;flex:0 0 48px;box-shadow:0 2px 8px #0004}header small{opacity:.88}
+main{max-width:900px;margin:auto;padding:12px 12px 90px}nav{display:flex;gap:7px;overflow:auto;margin:10px 0}
+button{border:0;border-radius:10px;padding:12px 14px;font-size:14px;font-weight:700;background:var(--blue);color:white;min-height:44px;cursor:pointer}button.secondary{background:var(--line);color:var(--fg)}button.good{background:var(--green)}button.danger{background:var(--red)}button:disabled{opacity:.45}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:11px 0;box-shadow:0 2px 8px #10203008}
+h2{font-size:18px;margin:0 0 10px}h3{font-size:15px;margin:12px 0 7px}label{display:block;font-weight:700;margin:9px 0 5px}
+input,textarea,select{width:100%;padding:11px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--fg);font:inherit;min-height:44px}
+.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}.muted,small{color:var(--muted)}.hidden{display:none!important}
+.notice{padding:10px;border-radius:9px;background:#eaf2f7;margin:8px 0;font-size:13px}.warn{background:#fff0cf;color:#805000}.bad{background:#ffe1de;color:#922d24}.goodtxt{background:#d9f5e5;color:#17643d}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:8px 5px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{background:var(--bg)}
+.item{border:1px solid var(--line);padding:10px;border-radius:9px;margin:7px 0}.pill{display:inline-block;padding:3px 8px;border-radius:20px;background:var(--line);font-size:12px}
+#preview{width:100%;max-height:360px;object-fit:contain;background:#101820;border-radius:10px;margin-top:8px}
+footer{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);padding:8px;text-align:center;font-size:12px;color:var(--muted)}
+@media(min-width:650px){main{padding-left:20px;padding-right:20px}}
 </style>
 </head>
 <body>
-<header><h1>BK SureCheck</h1><small>ตรวจสอบความถูกต้องในการหยิบสินค้าและก่อนบรรจุ</small><div id="pwaStatus">กำลังตรวจสอบสถานะการใช้งาน…</div></header>
+<header><div class="brand-head"><img class="brand-logo" src="./logo.png" alt="BK SureCheck logo"><div><h1>BK SureCheck</h1><small>สร้างบิลจากใบส่งสินค้า · One-pass Scan</small></div></div><div id="connection" style="font-size:12px;margin-top:4px">กำลังตรวจสอบระบบ…</div></header>
 <main>
 <nav>
-<button data-page="work">ตรวจสินค้า</button><button class="secondary" data-page="products">สินค้า</button><button class="secondary" data-page="history">ประวัติ</button><button class="secondary" data-page="summary">รายงาน</button>
+<button data-page="work">ตรวจสินค้า</button><button class="secondary" data-page="products">สินค้า</button><button class="secondary" data-page="history">ประวัติ</button><button class="secondary" data-page="settings">สำรองข้อมูล</button>
 </nav>
 
 <section id="work">
 <div class="card">
-<h2>1. สร้างบิลทดลอง</h2>
-<label>รหัสบิล</label><div class="row"><input id="billId" placeholder="เช่น TEST-001"><button id="reset" class="secondary">เริ่มบิลใหม่</button></div>
-<label>เลือกสินค้า</label><select id="productSelect"></select>
-<div class="row"><div><label>จำนวนตามบิล</label><input id="qty" type="number" min="1" step="1" value="1"></div><div style="display:flex;align-items:end"><button id="add" style="width:100%">เพิ่มรายการ</button></div></div>
-<div id="draft" class="muted">ยังไม่มีรายการ</div>
-<button id="start" class="good" style="width:100%;margin-top:10px">ยืนยันบิลและเริ่มสถานีหยิบ</button>
-<div id="active" class="muted"></div>
+<h2>1. สร้างบิลจากใบส่งสินค้า</h2>
+<p class="muted">ถ่ายภาพหรือเลือกไฟล์ใบส่งสินค้า ระบบจะอ่านข้อความและดึง SKU/จำนวนให้ตรวจทานก่อนสร้างบิล</p>
+<label>ถ่ายภาพใบส่งสินค้า</label>
+<input id="billImage" type="file" accept="image/*" capture="environment">
+<label>หรือเลือกไฟล์ PDF (ต้องแปลงเป็นภาพก่อน OCR ในเบราว์เซอร์)</label>
+<input id="billPdf" type="file" accept="application/pdf">
+<img id="preview" class="hidden" alt="ตัวอย่างใบส่งสินค้า">
+<div class="row" style="margin-top:8px"><button id="readBill">อ่านใบส่งสินค้าด้วย OCR</button><button id="clearImage" class="secondary">ล้างรูป</button></div>
+<div id="ocrStatus" class="notice">รองรับภาพถ่าย JPG/PNG/WebP; OCR ต้องใช้อินเทอร์เน็ตในการโหลดไลบรารีและข้อมูลภาษาในครั้งแรก</div>
 </div>
 
 <div class="card">
-<h2>2. ขั้นตอนการตรวจสอบ</h2>
-<div id="phasePicking" class="phase active"><div class="itemtop"><b>สถานี 1 · หยิบสินค้า (Picking)</b><span id="pickBadge" class="pill">รอเริ่ม</span></div><p class="muted">สแกนสินค้าขณะหยิบ ระบบตรวจว่ารหัสสินค้าอยู่ในบิลและจำนวนไม่เกิน</p></div>
-<div id="phaseVerify" class="phase"><div class="itemtop"><b>สถานี 2 · ตรวจซ้ำก่อนบรรจุ (Verification)</b><span id="verifyBadge" class="pill">รอหยิบครบ</span></div><p class="muted">สแกนสินค้าจริงอีกครั้งที่จุดตรวจสอบก่อนบรรจุ ระบบเทียบกับจำนวนที่หยิบไว้</p></div>
-<div class="row"><div class="stat"><span class="muted">เวลารวม</span><b id="clock">00:00</b></div><div class="stat"><span class="muted">ขั้นตอนปัจจุบัน</span><b id="phaseText" style="font-size:16px">ยังไม่เริ่ม</b></div></div>
-<label>จำนวนต่อการสแกน</label><select id="mult"><option value="1">×1</option><option value="6">×6</option><option value="12">×12</option></select>
-<label>เครื่องสแกน USB/Bluetooth (สแกนแล้วกด Enter)</label><input id="scanInput" placeholder="แตะช่องนี้แล้วสแกนบาร์โค้ด" autocomplete="off" inputmode="none">
-<div class="row" style="margin-top:8px"><button id="camera">เปิดกล้อง</button><button id="stopCamera" class="secondary" disabled>ปิดกล้อง</button></div>
-<div id="reader" class="hidden"></div>
-<div class="hint">หมายเหตุ: การสแกนกล้องต้องเปิดผ่าน HTTPS และอนุญาตสิทธิ์กล้อง เครื่องสแกน USB/Bluetooth ที่ทำงานเสมือนแป้นพิมพ์สามารถใช้ช่องด้านบนได้</div>
-<div id="result">รอเริ่มบิล</div>
-<div class="row"><button id="undo" class="secondary" disabled>ย้อนสแกนล่าสุด</button><button id="advance" disabled>ไปสถานีตรวจซ้ำ</button></div>
-<div class="progress"><div id="bar"></div></div><div id="progressText" class="muted">ยังไม่มีบิล</div>
+<h2>2. ตรวจทานข้อมูลบิล</h2>
+<label>เลขที่ใบส่งสินค้า</label><input id="billId" placeholder="ระบบจะอ่านจากเอกสาร หรือกรอกแก้ไข">
+<label>วันที่เอกสาร</label><input id="billDate" placeholder="วันที่จากเอกสาร">
+<div id="draftRows" class="muted">ยังไม่มีรายการจาก OCR</div>
+<div class="row"><button id="addLine" class="secondary">เพิ่มรายการที่อ่านตกหล่น</button><button id="confirmBill" class="good" disabled>ยืนยันบิลและเริ่มสแกน</button></div>
+<div class="notice warn">ต้องตรวจสอบ SKU และจำนวนทุกบรรทัดก่อนยืนยัน โดยเฉพาะค่าที่ OCR อ่านไม่มั่นใจ</div>
 </div>
 
-<div class="card"><h2>3. รายการเทียบกับบิล</h2><div id="checkLines" class="muted">ยืนยันบิลก่อนเริ่มตรวจ</div></div>
-<div class="card"><h2>4. ตรวจสอบก่อนปิดบิล</h2>
-<label>ประเภทบรรจุภัณฑ์</label><select id="packageType"><option value="">ยังไม่ระบุ</option><option>ซองกันกระแทก</option><option>กล่อง S</option><option>กล่อง S2</option><option>กล่อง B</option><option>อื่นๆ</option></select>
-<p class="muted">เลือกประเภทเพื่อบันทึกผลเท่านั้น ยังไม่มีเกณฑ์ตัดสินว่าบรรจุภัณฑ์ใดเหมาะกับสินค้า จนกว่าจะได้รับข้อกำหนดจากบริษัท</p>
-<label>หมายเหตุ (ไม่บังคับ)</label><input id="note" placeholder="เช่น พบสินค้าชำรุด / ทดลองรอบที่ 1">
-<button id="close" class="good" style="width:100%" disabled>ยืนยันผลและปิดบิล</button>
+<div class="card">
+<h2>3. สแกนสินค้าจริง (สแกนชิ้นละ 1 ครั้ง)</h2>
+<div id="activeBill" class="notice">ยังไม่มีบิลที่ยืนยัน</div>
+<label>สแกน Barcode</label>
+<div class="row"><input id="scanInput" placeholder="ใช้เครื่องสแกนหรือกรอก Barcode"><button id="scanBtn">บันทึกสแกน</button></div>
+<div class="row"><button id="cameraBtn" class="secondary">เปิดกล้องสแกน</button><button id="stopCamera" class="secondary">ปิดกล้อง</button></div>
+<video id="video" class="hidden" playsinline style="width:100%;max-height:260px;background:#111;border-radius:10px"></video>
+<div id="scanStatus" class="notice">รอยืนยันบิล</div>
+<div id="scanRows"></div>
+<div class="card" style="background:#f7fbf8;border:1px solid #cfe4d5"><h3>4. คำแนะนำกล่องบรรจุสินค้า</h3><div id="packingAdvice" class="notice">ยืนยันบิลเพื่อคำนวณจำนวนกล่องโดยประมาณ</div><small>ความจุเป็นค่าประมาณอ้างอิงสินค้ากล่อง Starpatch: B 4, D 8, M 16, L 20 หน่วยต่อกล่อง ต้องตรวจสอบการจัดวางจริงก่อนปิดกล่อง</small></div>
+<div id="result" class="notice">สรุปผลจะแสดงที่นี่</div>
+<label>หมายเหตุ</label><input id="note" placeholder="หมายเหตุเพิ่มเติม (ถ้ามี)">
+<div class="row"><button id="undo" class="secondary" disabled>ย้อนสแกนล่าสุด</button><button id="closeBill" class="good" disabled>ปิดบิลและบันทึกประวัติ</button></div>
 </div>
 </section>
 
 <section id="products" class="hidden">
-<div class="card"><h2>เพิ่มสินค้า</h2><label>บาร์โค้ดสินค้า (เก็บเป็นข้อความ)</label><input id="code" inputmode="numeric" placeholder="รหัสบาร์โค้ด"><label>ชื่อสินค้า / รุ่น</label><input id="name" placeholder="ชื่อสินค้า"><button id="saveProduct" style="width:100%;margin-top:8px">บันทึกสินค้า</button></div>
-<div class="card"><h2>นำเข้าข้อมูล CSV</h2><p class="muted">รูปแบบ: barcode,name หรือ รหัสบาร์โค้ด,ชื่อสินค้า (หนึ่งรายการต่อบรรทัด) ควรกำหนดคอลัมน์บาร์โค้ดเป็นชนิดข้อความเพื่อรักษาเลขศูนย์ด้านหน้า</p>
-<input id="csv" type="file" accept=".csv,text/csv"><textarea id="paste" placeholder="barcode,name&#10;885000000001,สินค้า A&#10;885000000002,สินค้า B"></textarea><button id="import" style="width:100%">นำเข้า / วางข้อมูล</button><p id="importMsg" class="muted"></p></div>
-<div class="card"><h2>รายการสินค้า</h2><div id="productList"></div></div>
+<div class="card"><h2>ฐานข้อมูลสินค้า</h2>
+<p class="muted">นำเข้า CSV รูปแบบ barcode,name ได้ รองรับ Barcode หลายค่าคั่นด้วย | โดยระบบจะแยกเป็นหลาย Barcode ของสินค้าเดียวกัน</p>
+<input id="csvFile" type="file" accept=".csv,text/csv">
+<div id="importStatus" class="notice">ยังไม่มีการนำเข้า</div>
+<div class="row"><input id="newBarcode" placeholder="Barcode"><input id="newName" placeholder="ชื่อสินค้า"></div>
+<button id="addProduct" style="width:100%;margin-top:8px">เพิ่มสินค้า</button>
+<div id="productList"></div></div>
 </section>
 
-<section id="history" class="hidden"><div class="card"><h2>ประวัติการตรวจ</h2><button id="export" style="width:100%">ส่งออก CSV</button><div id="historyList"></div></div></section>
-<section id="summary" class="hidden">
-<div class="card"><h2>รายงานการตรวจ</h2><div class="grid">
-<div class="stat"><b id="bills">0</b><small>บิลที่ปิดแล้ว</small></div><div class="stat"><b id="passBills">0</b><small>บิลผ่านการตรวจสองสถานี</small></div><div class="stat"><b id="warnings">0</b><small>เหตุการณ์แจ้งเตือน</small></div><div class="stat"><b id="accuracy">0%</b><small>อัตราบิลผ่านการตรวจ</small></div><div class="stat"><b id="average">0</b><small>เวลาเฉลี่ย (วินาที)</small></div>
-</div><p class="muted">อัตราบิลผ่านการตรวจ = จำนวนบิลที่ปิดได้หลังตรวจครบทั้งสองสถานี ÷ จำนวนบิลที่ปิดแล้ว ไม่ใช่อัตราความถูกต้องของสินค้าทั้งหมดในคลัง</p></div>
-<div class="card"><h2>สำรอง / กู้คืนข้อมูล</h2><p class="muted">ข้อมูลเก็บในเบราว์เซอร์ของอุปกรณ์นี้ ไม่ซิงก์ระหว่างมือถือกับคอมพิวเตอร์ ควรดาวน์โหลดไฟล์สำรองเป็นระยะ</p><div class="row"><button id="backup">ดาวน์โหลดข้อมูลสำรอง</button><label class="secondary" style="padding:12px;border-radius:10px;text-align:center;margin:0">นำเข้าข้อมูลสำรอง<input id="restore" type="file" accept=".json" style="display:none"></label></div></div>
-<div class="card"><h2>ตั้งค่า</h2><button id="dark" class="secondary" style="width:100%">สลับโหมดมืด / สว่าง</button><button id="clear" class="danger" style="width:100%;margin-top:8px">ลบข้อมูลทั้งหมดในอุปกรณ์นี้</button></div>
-</section>
+<section id="history" class="hidden"><div class="card"><h2>ประวัติการตรวจ</h2><button id="exportHistory">ส่งออก CSV</button><div id="historyList"></div></div></section>
+<section id="settings" class="hidden"><div class="card"><h2>สำรองและกู้คืนข้อมูล</h2><button id="backup">ดาวน์โหลดข้อมูลสำรอง</button><label>กู้คืนข้อมูล JSON</label><input id="restore" type="file" accept=".json,application/json"><div class="notice">ระบบเก็บข้อมูลในอุปกรณ์นี้ด้วย LocalStorage ตามแนวทางเดิม ควรสำรองข้อมูลเป็นประจำ</div></div></section>
 </main>
-<footer><button class="secondary" data-foot="work">ตรวจ</button><button class="secondary" data-foot="products">สินค้า</button><button class="secondary" data-foot="history">ประวัติ</button><button class="secondary" data-foot="summary">รายงาน</button></footer>
+<footer>BK SureCheck · One-pass Scan · ข้อมูลเก็บในอุปกรณ์นี้</footer>
 
 <script>
-'use strict';
 const $=id=>document.getElementById(id);
-const KEYS={products:'dc_products',history:'dc_history',active:'bksc_active_v2',theme:'bksc_theme'};
-const load=(key,fallback)=>{try{const v=JSON.parse(localStorage.getItem(key));return v??fallback}catch{return fallback}};
-const save=(key,value)=>localStorage.setItem(key,JSON.stringify(value));
-let products=load(KEYS.products,[]),history=load(KEYS.history,[]),draft=[],bill=null,events=[],startedAt=0,elapsedBefore=0,timer=null,stream=null,scanner=null,cameraLoop=false,stage='picking';
-let lastCameraCode='',lastCameraAt=0;
-
-function esc(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function page(name){['work','products','history','summary'].forEach(p=>$(p).classList.toggle('hidden',p!==name));document.querySelectorAll('nav [data-page]').forEach(b=>b.classList.toggle('secondary',b.dataset.page!==name));if(name==='products')renderProducts();if(name==='history')renderHistory();if(name==='summary')renderSummary();}
-document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>page(b.dataset.page)));
-document.querySelectorAll('[data-foot]').forEach(b=>b.addEventListener('click',()=>page(b.dataset.foot)));
-
-function refreshSelect(){const select=$('productSelect');select.innerHTML='';if(!products.length){select.add(new Option('ยังไม่มีสินค้า — เพิ่มข้อมูลในเมนูสินค้า',''));return;}products.forEach(p=>select.add(new Option(`${p.name} (${p.code})`,p.code)));}
-function renderProducts(){$('productList').innerHTML=products.map((p,i)=>`<div class="item itemtop"><span><b>${esc(p.name)}</b><br><small class="muted">${esc(p.code)}</small></span><button class="danger" data-delete="${i}">ลบ</button></div>`).join('')||'<p class="muted">ยังไม่มีสินค้า</p>';document.querySelectorAll('[data-delete]').forEach(b=>b.onclick=()=>deleteProduct(Number(b.dataset.delete)));}
-function deleteProduct(index){if(bill)return alert('มีบิลกำลังตรวจอยู่ กรุณาปิดหรือยกเลิกบิลก่อนแก้ไขสินค้า');if(!confirm('ยืนยันลบสินค้านี้?'))return;products.splice(index,1);save(KEYS.products,products);renderProducts();refreshSelect();}
-$('saveProduct').onclick=()=>{const code=$('code').value.trim(),name=$('name').value.trim();if(!code||!name)return alert('กรอกรหัสบาร์โค้ดและชื่อสินค้าให้ครบ');if(products.some(p=>p.code===code))return alert('บาร์โค้ดนี้มีอยู่แล้ว');products.push({code,name});save(KEYS.products,products);$('code').value='';$('name').value='';refreshSelect();renderProducts();};
-function parseCSV(text){const rows=[];let row=[],cell='',quoted=false;for(let i=0;i<text.length;i++){const c=text[i];if(c==='"'&&quoted&&text[i+1]==='"'){cell+='"';i++;}else if(c==='"'){quoted=!quoted;}else if(c===','&&!quoted){row.push(cell);cell='';}else if((c==='\n'||c==='\r')&&!quoted){if(c==='\r'&&text[i+1]==='\n')i++;row.push(cell);if(row.some(x=>x.trim()))rows.push(row);row=[];cell='';}else cell+=c;}row.push(cell);if(row.some(x=>x.trim()))rows.push(row);return rows;}
-function importRows(text){let added=0,dups=0,bad=0;const rows=parseCSV(String(text).replace(/^\uFEFF/,''));rows.forEach((a,i)=>{if(i===0&&/barcode|บาร์โค้ด|รหัส/i.test(a[0]||''))return;const code=String(a[0]||'').trim(),name=a.slice(1).join(',').trim();if(!code||!name){bad++;return;}if(products.some(p=>p.code===code)){dups++;return;}products.push({code,name});added++;});save(KEYS.products,products);refreshSelect();renderProducts();$('importMsg').textContent=`เพิ่ม ${added} รายการ · ซ้ำ ${dups} · ข้อมูลไม่ครบ ${bad}`;}
-$('import').onclick=()=>importRows($('paste').value);
-$('csv').onchange=async e=>{const file=e.target.files?.[0];if(file){importRows(await file.text());e.target.value='';}};
-
-$('add').onclick=()=>{if(bill)return alert('มีบิลกำลังตรวจอยู่');const p=products.find(x=>x.code===$('productSelect').value),qty=Number($('qty').value);if(!p||!Number.isSafeInteger(qty)||qty<1)return alert('เลือกสินค้าและจำนวนให้ถูกต้อง');const line=draft.find(x=>x.code===p.code);if(line)line.need+=qty;else draft.push({code:p.code,name:p.name,need:qty,picked:0,verified:0});renderDraft();};
-function renderDraft(){$('draft').innerHTML=draft.map((l,i)=>`<div class="item itemtop"><span>${esc(l.name)} × ${l.need}</span><button class="secondary" data-remove-draft="${i}">เอาออก</button></div>`).join('')||'<p class="muted">ยังไม่มีรายการ</p>';document.querySelectorAll('[data-remove-draft]').forEach(b=>b.onclick=()=>{if(bill)return;draft.splice(Number(b.dataset.removeDraft),1);renderDraft();});}
-function elapsedSeconds(){return elapsedBefore+(startedAt?Math.max(0,Math.floor((Date.now()-startedAt)/1000)):0);}
-function fmt(seconds){return String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');}
-function persistActive(){if(bill)save(KEYS.active,{bill,events,startedAt,elapsedBefore,stage});}
-function startTimer(){if(timer)clearInterval(timer);timer=setInterval(()=>{$('clock').textContent=fmt(elapsedSeconds());persistActive();},1000);}
-function stopTimer(){if(timer){clearInterval(timer);timer=null;}}
-$('start').onclick=()=>{const id=$('billId').value.trim();if(bill||!id||!draft.length)return alert('กรอกรหัสบิลและเพิ่มรายการสินค้าอย่างน้อย 1 รายการ');if(history.some(h=>h.id===id))return alert('รหัสบิลนี้เคยบันทึกแล้ว');bill={id,lines:draft.map(x=>({...x}))};events=[];startedAt=Date.now();elapsedBefore=0;stage='picking';$('billId').disabled=true;$('start').disabled=true;$('active').textContent='กำลังตรวจบิล '+id;startTimer();persistActive();renderAll();message('เริ่มสถานีหยิบสินค้าได้','warn');};
-function renderLines(){if(!bill){$('checkLines').textContent='ยืนยันบิลก่อนเริ่มตรวจ';return;}$('checkLines').innerHTML=bill.lines.map(l=>`<div class="item"><b>${esc(l.name)}</b><div class="muted">ตามบิล ${l.need} · หยิบ ${l.picked} · ตรวจซ้ำ ${l.verified}</div><div class="muted">${stage==='picking'?'คงเหลือให้หยิบ '+Math.max(0,l.need-l.picked):'คงเหลือให้ตรวจ '+Math.max(0,l.picked-l.verified)}</div></div>`).join('');}
-function allPicked(){return !!bill&&bill.lines.every(l=>l.picked===l.need);}
-function allVerified(){return !!bill&&bill.lines.every(l=>l.verified===l.need&&l.picked===l.need);}
-function renderAll(){renderLines();const total=bill?bill.lines.reduce((s,l)=>s+(stage==='picking'?l.need:l.picked),0):0,done=bill?bill.lines.reduce((s,l)=>s+(stage==='picking'?l.picked:l.verified),0):0;$('bar').style.width=(total?Math.min(100,100*done/total):0)+'%';$('progressText').textContent=bill?`${stage==='picking'?'หยิบแล้ว':'ตรวจซ้ำแล้ว'} ${done} / ${total} ชิ้น`:'ยังไม่มีบิล';$('phasePicking').classList.toggle('active',stage==='picking');$('phaseVerify').classList.toggle('active',stage==='verify');$('phaseText').textContent=!bill?'ยังไม่เริ่ม':stage==='picking'?'สถานีหยิบสินค้า':'สถานีตรวจซ้ำ';$('pickBadge').textContent=bill?(allPicked()?'หยิบครบ':'กำลังหยิบ'):'รอเริ่ม';$('verifyBadge').textContent=bill?(stage==='verify'?(allVerified()?'ตรวจครบ':'กำลังตรวจ'):'รอหยิบครบ'):'รอหยิบครบ';$('advance').disabled=!allPicked()||stage!=='picking';$('undo').disabled=!events.length;$('close').disabled=!allVerified()||stage!=='verify';$('clock').textContent=fmt(elapsedSeconds());}
-function updateClose(){$('close').disabled=!allVerified()||stage!=='verify';}
-function feedback(kind){try{if(navigator.vibrate)navigator.vibrate(kind==='good'?55:[100,45,100]);const C=window.AudioContext||window.webkitAudioContext;if(C){const c=new C(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=kind==='good'?820:220;g.gain.value=.045;o.start();o.stop(c.currentTime+.09);o.onended=()=>c.close();}}catch{}}
-function message(text,kind){$('result').textContent=text;$('result').className=kind;feedback(kind);}
-function scan(raw,source='manual'){if(!bill)return message('กรุณาเริ่มบิลก่อน','warn');const code=String(raw??'').trim();if(!code)return;const qty=Number($('mult').value);if(!Number.isSafeInteger(qty)||qty<1)return message('จำนวนสแกนไม่ถูกต้อง','bad');const line=bill.lines.find(x=>x.code===code);
-if(!line){events.push({stage,code,qty,valid:false,type:'ผิดรายการ',time:new Date().toISOString(),source});message('ผิดรายการ: '+code,'bad');}
-else if(stage==='picking'){if(line.picked+qty>line.need){events.push({stage,code,qty,valid:false,type:'หยิบเกินจำนวน',time:new Date().toISOString(),source});message('หยิบเกินจำนวน: '+line.name,'warn');}else{line.picked+=qty;events.push({stage,code,qty,valid:true,type:'หยิบถูกต้อง',time:new Date().toISOString(),source});message('หยิบถูกต้อง: '+line.name+' × '+qty,'good');}}
-else{if(line.verified+qty>line.picked){events.push({stage,code,qty,valid:false,type:'ตรวจเกินจำนวนที่หยิบ',time:new Date().toISOString(),source});message('จำนวนตรวจซ้ำเกินจำนวนที่หยิบ: '+line.name,'warn');}else{line.verified+=qty;events.push({stage,code,qty,valid:true,type:'ตรวจซ้ำถูกต้อง',time:new Date().toISOString(),source});message('ตรวจซ้ำถูกต้อง: '+line.name+' × '+qty,'good');}}
-persistActive();renderAll();}
-$('scanInput').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const value=$('scanInput').value;$('scanInput').value='';scan(value,'keyboard');}});
-$('advance').onclick=()=>{if(!allPicked()||stage!=='picking')return;stage='verify';persistActive();renderAll();message('หยิบครบแล้ว เริ่มตรวจซ้ำก่อนบรรจุ','warn');$('scanInput').focus();};
-$('undo').onclick=()=>{const event=events.pop();if(!event)return;const line=bill?.lines.find(x=>x.code===event.code);if(line&&event.valid){if(event.stage==='picking')line.picked=Math.max(0,line.picked-event.qty);else line.verified=Math.max(0,line.verified-event.qty);}persistActive();renderAll();message('ย้อนรายการสแกนล่าสุดแล้ว','warn');};
-async function stopCam(){cameraLoop=false;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}if(scanner){try{await scanner.stop();await scanner.clear();}catch{}scanner=null;}$('reader').innerHTML='';$('reader').classList.add('hidden');$('camera').disabled=false;$('stopCamera').disabled=true;}
-async function openCam(){if(!bill)return alert('เริ่มบิลก่อน');if(!navigator.mediaDevices?.getUserMedia)return alert('เบราว์เซอร์นี้ไม่รองรับกล้อง');$('camera').disabled=true;$('stopCamera').disabled=false;$('reader').classList.remove('hidden');
-if('BarcodeDetector'in window){try{const detector=new BarcodeDetector({formats:['ean_13','ean_8','code_128','code_39','upc_a','upc_e','qr_code']}),video=document.createElement('video');stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}}});video.autoplay=true;video.playsInline=true;video.muted=true;video.srcObject=stream;$('reader').append(video);cameraLoop=true;await video.play();const loop=async()=>{if(!cameraLoop)return;try{const found=await detector.detect(video),now=Date.now();if(found.length){const value=found[0].rawValue;if(value&&(value!==lastCameraCode||now-lastCameraAt>1300)){lastCameraCode=value;lastCameraAt=now;scan(value,'camera');}}}catch{}if(cameraLoop)requestAnimationFrame(loop);};loop();return;}catch(error){await stopCam();}}
-try{if(!window.Html5Qrcode)await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js';script.onload=resolve;script.onerror=reject;document.head.append(script);});scanner=new Html5Qrcode('reader');let last='',lastAt=0;await scanner.start({facingMode:'environment'},{fps:8,qrbox:{width:240,height:130}},value=>{const now=Date.now();if(value&&(value!==last||now-lastAt>1300)){last=value;lastAt=now;scan(value,'camera');}},()=>{});}catch(error){await stopCam();alert('เปิดกล้องไม่สำเร็จ: ตรวจสอบ HTTPS และสิทธิ์กล้อง หากใช้ตัวช่วยสแกนสำรองต้องเชื่อมต่ออินเทอร์เน็ต');}}
-$('camera').onclick=openCam;$('stopCamera').onclick=stopCam;
-
-$('reset').onclick=async()=>{if(bill&&!confirm('ยกเลิกบิลที่กำลังตรวจและเริ่มใหม่?'))return;if(!bill&&draft.length&&!confirm('ล้างรายการร่างและเริ่มบิลใหม่?'))return;await stopCam();stopTimer();localStorage.removeItem(KEYS.active);bill=null;draft=[];events=[];startedAt=0;elapsedBefore=0;stage='picking';$('billId').value='';$('billId').disabled=false;$('start').disabled=false;$('clock').textContent='00:00';$('active').textContent='';$('packageType').value='';$('note').value='';renderDraft();renderAll();message('พร้อมเริ่มบิลใหม่','warn');};
-$('close').onclick=async()=>{if(!allVerified()||stage!=='verify')return alert('ต้องหยิบและตรวจซ้ำให้ครบทุกชิ้นก่อนปิดบิล');const seconds=elapsedSeconds(),warnings=events.filter(e=>!e.valid).length;const record={date:new Date().toLocaleString('th-TH'),timestamp:new Date().toISOString(),id:bill.id,items:bill.lines.length,qty:bill.lines.reduce((s,l)=>s+l.need,0),seconds,result:'ผ่านการตรวจสองสถานี',types:[...new Set(events.filter(e=>!e.valid).map(e=>e.type))].join('/'),warnings,packageType:$('packageType').value,note:$('note').value,lines:bill.lines.map(l=>({code:l.code,name:l.name,need:l.need,picked:l.picked,verified:l.verified})),events:events.slice()};history.unshift(record);save(KEYS.history,history);await stopCam();stopTimer();localStorage.removeItem(KEYS.active);bill=null;draft=[];events=[];startedAt=0;elapsedBefore=0;stage='picking';$('billId').value='';$('billId').disabled=false;$('start').disabled=false;$('clock').textContent='00:00';$('active').textContent='บันทึกผลแล้ว';$('packageType').value='';$('note').value='';renderDraft();renderAll();renderSummary();message('บันทึกผลผ่านการตรวจสองสถานีแล้ว','good');};
-
-function renderHistory(){$('historyList').innerHTML=history.map(h=>`<div class="item"><b>${esc(h.id)}</b> · <span class="pill good">${esc(h.result||'-')}</span><div class="muted">${esc(h.date||'-')} | ${Number(h.items)||0} รายการ | ${Number(h.qty)||0} ชิ้น | ${Number(h.seconds)||0} วินาที | แจ้งเตือน ${Number(h.warnings)||0} ครั้ง</div><small class="muted">บรรจุภัณฑ์: ${esc(h.packageType||'-')} · เหตุการณ์: ${esc(h.types||'-')}</small>${h.note?`<div class="muted">หมายเหตุ: ${esc(h.note)}</div>`:''}</div>`).join('')||'<p class="muted">ยังไม่มีประวัติ</p>';}
-function renderSummary(){const count=history.length,passed=history.filter(h=>h.result==='ผ่านการตรวจสองสถานี').length;$('bills').textContent=count;$('passBills').textContent=passed;$('warnings').textContent=history.reduce((s,h)=>s+(Number(h.warnings)||0),0);$('accuracy').textContent=count?Math.round(passed/count*100)+'%':'0%';$('average').textContent=count?Math.round(history.reduce((s,h)=>s+(Number(h.seconds)||0),0)/count):0;}
-function csvCell(v){return '"'+String(v??'').replace(/"/g,'""')+'"';}
-$('export').onclick=()=>{const rows=[['วันที่','รหัสบิล','จำนวนรายการ','จำนวนชิ้น','เวลา(วินาที)','ผลตรวจ','ประเภทเหตุการณ์เตือน','จำนวนเตือน','บรรจุภัณฑ์','หมายเหตุ','รายละเอียดสินค้า'],...history.map(h=>[h.date,h.id,h.items,h.qty,h.seconds,h.result,h.types,h.warnings,h.packageType,h.note,(h.lines||[]).map(l=>`${l.code}:${l.name} need=${l.need} picked=${l.picked} verified=${l.verified}`).join(' | ')])];download('BK-SureCheck-history.csv','\uFEFF'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n'),'text/csv;charset=utf-8');};
-function download(name,data,type){const blob=new Blob([data],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1200);}
-$('backup').onclick=()=>download('BK-SureCheck-backup.json',JSON.stringify({version:2,exportedAt:new Date().toISOString(),products,history},null,2),'application/json');
-$('restore').onchange=async e=>{const file=e.target.files?.[0];if(!file)return;try{const data=JSON.parse(await file.text());if(!data||!Array.isArray(data.products)||!Array.isArray(data.history)||!data.products.every(p=>p&&typeof p.code==='string'&&typeof p.name==='string'))throw Error('รูปแบบไม่ถูกต้อง');if(bill)return alert('กรุณาปิดหรือยกเลิกบิลที่กำลังตรวจ ก่อนกู้คืนข้อมูล');if(!confirm('นำเข้าข้อมูลและแทนที่สินค้า/ประวัติในอุปกรณ์นี้?'))return;products=data.products;history=data.history;save(KEYS.products,products);save(KEYS.history,history);refreshSelect();renderProducts();renderHistory();renderSummary();alert('กู้คืนข้อมูลสำเร็จ');}catch(err){alert('ไฟล์สำรองไม่ถูกต้อง หรือมีโครงสร้างข้อมูลไม่รองรับ');}finally{e.target.value='';}};
-$('dark').onclick=()=>{document.body.classList.toggle('dark');localStorage.setItem(KEYS.theme,document.body.classList.contains('dark')?'dark':'light');};
-$('clear').onclick=async()=>{if(bill)return alert('กรุณาปิดหรือยกเลิกบิลที่กำลังตรวจ ก่อนลบข้อมูล');if(confirm('ลบสินค้าและประวัติทั้งหมดในอุปกรณ์นี้? การดำเนินการนี้ย้อนกลับไม่ได้')){localStorage.removeItem(KEYS.products);localStorage.removeItem(KEYS.history);products=[];history=[];refreshSelect();renderProducts();renderHistory();renderSummary();}};
-function restoreActive(){const active=load(KEYS.active,null);if(!active?.bill||!Array.isArray(active.bill.lines))return;bill=active.bill;events=Array.isArray(active.events)?active.events:[];startedAt=Number(active.startedAt)||Date.now();elapsedBefore=Number(active.elapsedBefore)||0;stage=active.stage==='verify'?'verify':'picking';$('billId').value=bill.id;$('billId').disabled=true;$('start').disabled=true;$('active').textContent='กู้คืนบิลที่กำลังตรวจ '+bill.id;startTimer();renderAll();message('กู้คืนบิลที่กำลังตรวจจากอุปกรณ์นี้แล้ว','warn');}
-if(load(KEYS.theme,'light')==='dark')document.body.classList.add('dark');
-refreshSelect();renderProducts();renderDraft();renderAll();renderSummary();restoreActive();updateClose();
-</script>
-<script>
-(async()=>{const status=document.getElementById('pwaStatus');if(!('serviceWorker'in navigator)){status.textContent='เบราว์เซอร์นี้ไม่รองรับโหมดออฟไลน์';return;}if(location.protocol!=='https:'&&location.hostname!=='localhost'){status.textContent='PWA ต้องเปิดผ่าน HTTPS';return;}try{const reg=await navigator.serviceWorker.register(new URL('./service-worker.js',location.href),{scope:new URL('./',location.href).pathname});status.textContent='PWA พร้อมใช้งาน · '+(navigator.onLine?'ออนไลน์':'ออฟไลน์');window.addEventListener('online',()=>status.textContent='PWA พร้อมใช้งาน · ออนไลน์');window.addEventListener('offline',()=>status.textContent='PWA พร้อมใช้งาน · ออฟไลน์');reg.addEventListener('updatefound',()=>{const worker=reg.installing;if(worker)worker.addEventListener('statechange',()=>{if(worker.state==='installed'&&navigator.serviceWorker.controller)status.textContent='มีเวอร์ชันใหม่แล้ว · รีโหลดหน้าเพื่อใช้งาน'});});}catch(error){console.warn(error);status.textContent='เปิดโหมดออฟไลน์ไม่สำเร็จ · ตรวจสอบไฟล์ service-worker.js';}})();
+const KEYS={products:'dc_products',history:'dc_history',active:'bksc_active_v1',legacyActive:'bksc_active_v2'};
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const save=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+let products=load(KEYS.products,[]),history=load(KEYS.history,[]),draft=[],bill=null,events=[],stream=null,lastScanned=null,ocrWorker=null,selectedImage=null;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function normalizeProduct(p){return {code:String(p.code??p.barcode??'').trim(),name:String(p.name??'').trim()}}
+function findProduct(code){return products.find(p=>String(p.code).trim()===String(code).trim())}
+function parseCSV(text){let rows=[],row=[],v='',q=false;for(let i=0;i<text.length;i++){let c=text[i];if(c==='"'&&text[i+1]==='"'&&q){v+='"';i++}else if(c==='"')q=!q;else if(c===','&&!q){row.push(v);v=''}else if((c==='\n'||c==='\r')&&!q){if(c==='\r'&&text[i+1]==='\n')i++;row.push(v);if(row.some(x=>x.trim()))rows.push(row);row=[];v=''}else v+=c}row.push(v);if(row.some(x=>x.trim()))rows.push(row);return rows}
+function renderProducts(){ $('productList').innerHTML=`<p><b>${products.length}</b> Barcode ในฐานข้อมูล</p>`+products.slice(0,300).map((p,i)=>`<div class="item"><b>${esc(p.name)}</b><div class="muted">${esc(p.code)}</div><button class="danger" data-del="${i}" style="margin-top:6px">ลบ</button></div>`).join('');}
+function renderDraft(){
+ $('draftRows').innerHTML=draft.length?`<table><thead><tr><th>SKU / Barcode</th><th>ชื่อสินค้า</th><th>จำนวน</th><th></th></tr></thead><tbody>${draft.map((x,i)=>`<tr><td><input data-field="code" data-i="${i}" value="${esc(x.code)}"></td><td><input data-field="name" data-i="${i}" value="${esc(x.name)}"></td><td><input type="number" min="1" step="1" data-field="need" data-i="${i}" value="${x.need}"></td><td><button class="danger" data-remove="${i}">ลบ</button></td></tr>`).join('')}</tbody></table>`:'<p class="muted">ยังไม่มีรายการจาก OCR</p>';
+ $('confirmBill').disabled=!!bill||!draft.length;
+}
+const BOX_CAPACITY=[{name:'B',capacity:4},{name:'D',capacity:8},{name:'M',capacity:16},{name:'L',capacity:20}];
+function recommendBoxes(total){
+ if(!Number.isFinite(total)||total<=0)return [];
+ const limit=Math.ceil(total/4)*20;
+ const dp=Array(limit+1).fill(null);dp[0]={count:0,prev:0,box:null,maxCapacity:0};
+ for(let capacity=1;capacity<=limit;capacity++){
+  for(const box of BOX_CAPACITY){
+   if(capacity>=box.capacity&&dp[capacity-box.capacity]){
+    const previous=dp[capacity-box.capacity],candidate=previous.count+1,maxCapacity=Math.max(previous.maxCapacity,box.capacity);
+    if(!dp[capacity]||candidate<dp[capacity].count||(candidate===dp[capacity].count&&maxCapacity<dp[capacity].maxCapacity))dp[capacity]={count:candidate,prev:capacity-box.capacity,box,maxCapacity};
+   }
+  }
+ }
+ let bestCapacity=-1,bestCount=Infinity;
+ for(let capacity=total;capacity<=limit;capacity++){
+  if(dp[capacity]&&(dp[capacity].count<bestCount||(dp[capacity].count===bestCount&&capacity<bestCapacity))){bestCapacity=capacity;bestCount=dp[capacity].count;}
+ }
+ if(bestCapacity<0)return [];
+ const result=[];while(bestCapacity>0){const step=dp[bestCapacity];result.push(step.box);bestCapacity=step.prev;}
+ return result.sort((a,b)=>b.capacity-a.capacity);
+}
+function renderPacking(){
+ const el=$('packingAdvice');if(!el)return null;
+ if(!bill){el.textContent='ยืนยันบิลเพื่อคำนวณจำนวนกล่องโดยประมาณ';return null;}
+ const total=bill.lines.reduce((sum,line)=>sum+Math.max(0,Number(line.need)||0),0);
+ const boxes=recommendBoxes(total);if(!boxes.length){el.textContent='ไม่มีจำนวนสินค้าให้คำนวณ';return null;}
+ let remaining=boxes.map(box=>box.capacity),cartons=boxes.map((box,index)=>({name:box.name,capacity:box.capacity,items:[]}));
+ bill.lines.forEach(line=>{let qty=Math.max(0,Number(line.need)||0);for(let i=0;i<cartons.length&&qty>0;i++){const put=Math.min(qty,remaining[i]);if(put>0){cartons[i].items.push({code:line.code,name:line.name,qty:put});remaining[i]-=put;qty-=put;}}});
+ el.innerHTML=`<b>จำนวนรวม ${total} หน่วย · แนะนำ ${cartons.length} กล่อง</b>`+cartons.map((box,i)=>`<div class="item"><b>กล่อง ${i+1}: ${box.name}</b> <span class="pill">ประมาณ ${box.capacity} หน่วย</span><ul>${box.items.map(item=>`<li>${esc(item.code)} · ${esc(item.name)} × ${item.qty}</li>`).join('')}</ul></div>`).join('')+'<div class="notice warn">เป็นการประเมินเบื้องต้นจากจำนวนหน่วย ไม่ใช่การยืนยันว่าขนาดสินค้าทุก SKU ใส่ได้จริง</div>';
+ return cartons;
+}
+function renderScan(){
+ $('activeBill').textContent=bill?`บิล ${bill.id} · ${bill.lines.length} SKU · สแกนแล้ว ${bill.lines.reduce((s,l)=>s+l.scanned,0)} / ${bill.lines.reduce((s,l)=>s+l.need,0)} หน่วย`:'ยังไม่มีบิลที่ยืนยัน';
+ $('scanRows').innerHTML=bill?bill.lines.map(l=>`<div class="item"><b>${esc(l.code)} · ${esc(l.name)}</b><div>ตามบิล ${l.need} · สแกนแล้ว ${l.scanned} · <span class="pill">${l.scanned===l.need?'ครบ':l.scanned<l.need?'ขาด '+(l.need-l.scanned):'เกิน '+(l.scanned-l.need)}</span></div></div>`).join(''):'';
+ const missing=bill?bill.lines.reduce((s,l)=>s+Math.max(0,l.need-l.scanned),0):0,extra=bill?bill.lines.reduce((s,l)=>s+Math.max(0,l.scanned-l.need),0):0;
+ $('result').textContent=bill?`ผลตรวจ: ${missing===0&&extra===0?'ครบตามบิล':'ยังไม่ครบ'} · ขาด ${missing} · เกิน ${extra} · Barcode ผิดรายการ ${events.filter(e=>!e.valid).length}`:'สรุปผลจะแสดงที่นี่';
+ $('closeBill').disabled=!bill||missing!==0||extra!==0||events.some(e=>!e.valid);
+ $('undo').disabled=!events.length;
+ renderPacking();
+}
+function renderHistory(){ $('historyList').innerHTML=history.map(h=>`<div class="item"><b>${esc(h.id)}</b> · ${esc(h.date||'')}<div>${esc(h.result||'')} · ${h.qty??0} หน่วย</div><small>${esc(h.note||'')}</small></div>`).join('')||'<p class="muted">ยังไม่มีประวัติ</p>';}
+function addDraftRow(code='',name='',need=1){draft.push({code,name,need:Number(need)||1});renderDraft()}
+function setStatus(msg,kind=''){ $('ocrStatus').className='notice '+kind;$('ocrStatus').textContent=msg}
+function parseOCR(text){
+ const lines=text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+ let rows=[];
+ for(let i=0;i<lines.length;i++){
+   let line=lines[i].replace(/[|]/g,' ');
+   const m=line.match(/\b(FG\d{3,6})\b/i);
+   if(!m)continue;
+   let tail=line.slice(m.index+m[0].length).trim();
+   let nums=[...tail.matchAll(/\b(\d{1,5})\b/g)];
+   if(!nums.length && i+1<lines.length) nums=[...lines[i+1].matchAll(/\b(\d{1,5})\b/g)];
+   if(!nums.length)continue;
+   const qty=Number(nums[nums.length-1][1]);
+   if(!Number.isInteger(qty)||qty<1)continue;
+   let name=tail.replace(/\b\d{1,5}\b/g,' ').replace(/\s+/g,' ').trim();
+   const p=products.find(x=>x.name.toUpperCase().includes(m[1].toUpperCase())||x.code.toUpperCase()===m[1].toUpperCase());
+   if(!name||name.length<3)name=p?.name||'โปรดตรวจสอบชื่อสินค้า';
+   rows.push({code:m[1].toUpperCase(),name,need:qty});
+ }
+ const unique=[];for(const r of rows){const old=unique.find(x=>x.code===r.code);if(old)old.need+=r.need;else unique.push(r)}
+ return unique;
+}
+async function loadTesseract(){
+ if(window.Tesseract)return window.Tesseract;
+ await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';s.onload=resolve;s.onerror=()=>reject(Error('โหลดไลบรารี OCR ไม่สำเร็จ'));document.head.appendChild(s)});
+ return window.Tesseract;
+}
+$('billImage').onchange=e=>{const f=e.target.files?.[0];if(!f)return;selectedImage=f;$('preview').src=URL.createObjectURL(f);$('preview').classList.remove('hidden');setStatus('เลือกรูปแล้ว พร้อมอ่าน OCR')};
+$('billPdf').onchange=()=>setStatus('เวอร์ชันนี้ยังไม่อ่าน PDF โดยตรง กรุณาบันทึกหน้าเอกสารเป็นภาพ JPG/PNG แล้วเลือกภาพแทน','warn');
+$('clearImage').onclick=()=>{$('billImage').value='';$('preview').classList.add('hidden');selectedImage=null;setStatus('รูปถูกล้างแล้ว')};
+$('readBill').onclick=async()=>{
+ if(!selectedImage)return setStatus('กรุณาถ่ายรูปหรือเลือกภาพใบส่งสินค้าก่อน','warn');
+ $('readBill').disabled=true;setStatus('กำลังโหลด OCR…');
+ try{
+  const T=await loadTesseract();setStatus('กำลังอ่านข้อความจากภาพ กรุณารอสักครู่…');
+  const worker=await T.createWorker('eng');const {data}=await worker.recognize(selectedImage);await worker.terminate();
+  const text=data.text||'';const id=(text.match(/(?:TF|DN|DO)[A-Z0-9-]{5,}/i)||[])[0]||'';
+  const date=(text.match(/\b\d{1,2}[\/-]\d{1,2}[\/-]\d{4}\b/)||[])[0]||'';
+  draft=parseOCR(text);
+  if(id)$('billId').value=id;if(date)$('billDate').value=date;
+  renderDraft();
+  setStatus(draft.length?`อ่านเสร็จ พบ ${draft.length} SKU · กรุณาตรวจทานทุกแถวก่อนยืนยัน`:'อ่านภาพแล้ว แต่ไม่พบแถว SKU FG ตามรูปแบบที่กำหนด กรุณาถ่ายใหม่หรือเพิ่มรายการเอง','warn');
+ }catch(e){setStatus('อ่าน OCR ไม่สำเร็จ: '+e.message,'bad')}finally{$('readBill').disabled=false}
+};
+$('addLine').onclick=()=>addDraftRow();
+$('draftRows').oninput=e=>{const i=Number(e.target.dataset.i),f=e.target.dataset.field;if(!f||!draft[i])return;draft[i][f]=f==='need'?Number(e.target.value):e.target.value;$('confirmBill').disabled=!!bill||!draft.length};
+$('draftRows').onclick=e=>{const i=Number(e.target.dataset.remove);if(e.target.dataset.remove!==undefined){draft.splice(i,1);renderDraft()}};
+$('confirmBill').onclick=()=>{
+ const id=$('billId').value.trim();if(!id||!draft.length)return alert('ต้องระบุเลขบิลและรายการสินค้า');
+ if(history.some(h=>h.id===id))return alert('เลขบิลนี้มีในประวัติแล้ว');
+ if(draft.some(x=>!x.code.trim()||!Number.isInteger(Number(x.need))||Number(x.need)<1))return alert('ตรวจสอบ SKU และจำนวนให้ถูกต้อง');
+ bill={id,date:$('billDate').value,lines:draft.map(x=>({code:x.code.trim(),name:x.name.trim()||findProduct(x.code)?.name||'ไม่พบชื่อในฐานข้อมูล',need:Number(x.need),scanned:0}))};
+ events=[];save(KEYS.active,{bill,events});renderDraft();renderScan();$('scanStatus').textContent='ยืนยันบิลแล้ว เริ่มสแกนสินค้าจริงได้';$('confirmBill').disabled=true;
+};
+function recordScan(raw,source='manual'){
+ if(!bill)return $('scanStatus').textContent='กรุณายืนยันบิลก่อน';
+ const code=String(raw||'').trim();if(!code)return;
+ const product=findProduct(code);
+ const productSku=product&&(product.name.match(/\\bFG\\d{3,6}\\b/i)||[])[0];
+ const line=bill.lines.find(x=>x.code===code)|| (productSku&&bill.lines.find(x=>x.code.toUpperCase()===productSku.toUpperCase()));
+ if(!line){events.push({code,valid:false,time:new Date().toISOString()});$('scanStatus').textContent='ไม่พบ Barcode ในบิล: '+code;save(KEYS.active,{bill,events});renderScan();return}
+ line.scanned++;events.push({code:line.code,valid:true,time:new Date().toISOString(),source});lastScanned=events.length-1;
+ $('scanStatus').textContent=`รับสินค้า ${line.name} · ${line.scanned}/${line.need}`;
+ save(KEYS.active,{bill,events});renderScan();
+}
+$('scanBtn').onclick=()=>{recordScan($('scanInput').value);$('scanInput').value='';$('scanInput').focus()};
+$('scanInput').addEventListener('keydown',e=>{if(e.key==='Enter')$('scanBtn').click()});
+$('undo').onclick=()=>{const e=events.pop();if(!e)return;if(e.valid){const l=bill.lines.find(x=>x.code===e.code);if(l)l.scanned=Math.max(0,l.scanned-1)}save(KEYS.active,{bill,events});renderScan();$('scanStatus').textContent='ย้อนการสแกนล่าสุดแล้ว'};
+$('closeBill').onclick=()=>{
+ if(!bill)return;
+ const missing=bill.lines.reduce((s,l)=>s+Math.max(0,l.need-l.scanned),0),extra=bill.lines.reduce((s,l)=>s+Math.max(0,l.scanned-l.need),0),invalid=events.filter(e=>!e.valid).length;
+ if(missing||extra||invalid)return alert('ยังปิดบิลไม่ได้ ต้องไม่มีสินค้าขาด เกิน หรือ Barcode ที่ไม่ตรงบิล');
+ const record={id:bill.id,date:new Date().toLocaleString('th-TH'),documentDate:bill.date,items:bill.lines.length,qty:bill.lines.reduce((s,l)=>s+l.need,0),result:'ผ่านการตรวจแบบ One-pass',note:$('note').value,lines:bill.lines.map(l=>({...l})),events:events.slice(),packingRecommendation:renderPacking()};
+ history.unshift(record);save(KEYS.history,history);localStorage.removeItem(KEYS.active);bill=null;events=[];draft=[];$('billId').value='';$('billDate').value='';$('note').value='';$('scanStatus').textContent='บันทึกประวัติเรียบร้อย';renderDraft();renderScan();renderHistory();alert('ปิดบิลและบันทึกประวัติแล้ว');
+};
+$('cameraBtn').onclick=async()=>{
+ if(!bill)return alert('ยืนยันบิลก่อนเปิดกล้อง');
+ if(!('BarcodeDetector'in window))return alert('เบราว์เซอร์นี้ยังไม่รองรับ BarcodeDetector กรุณาใช้เครื่องสแกน USB/Bluetooth หรือกรอก Barcode');
+ try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});$('video').srcObject=stream;$('video').classList.remove('hidden');await $('video').play();const detector=new BarcodeDetector({formats:['ean_13','ean_8','code_128','code_39','upc_a','upc_e']});let busy=false;const loop=async()=>{if(!stream)return;try{if(!busy){busy=true;const codes=await detector.detect($('video'));if(codes.length){recordScan(codes[0].rawValue,'camera');await new Promise(r=>setTimeout(r,900))}busy=false}}catch{busy=false}if(stream)requestAnimationFrame(loop)};loop()}catch(e){alert('เปิดกล้องไม่ได้: '+e.message)}
+};
+$('stopCamera').onclick=()=>{if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}$('video').classList.add('hidden')};
+$('csvFile').onchange=async e=>{
+ const f=e.target.files?.[0];if(!f)return;const rows=parseCSV((await f.text()).replace(/^\uFEFF/,''));let added=0,dups=0,bad=0;
+ rows.forEach((r,i)=>{if(i===0&&/barcode|บาร์โค้ด|รหัส/i.test(r[0]||''))return;const codes=String(r[0]||'').split('|').map(x=>x.trim()).filter(Boolean),name=String(r.slice(1).join(',')).trim();if(!codes.length||!name){bad++;return}for(const code of codes){if(findProduct(code)){dups++;continue}products.push({code,name});added++}});
+ save(KEYS.products,products);renderProducts();$('importStatus').textContent=`เพิ่ม ${added} Barcode · ซ้ำ ${dups} · ข้อมูลไม่ครบ ${bad}`;e.target.value='';
+};
+$('addProduct').onclick=()=>{const code=$('newBarcode').value.trim(),name=$('newName').value.trim();if(!code||!name)return alert('กรอก Barcode และชื่อสินค้า');if(findProduct(code))return alert('Barcode นี้มีแล้ว');products.push({code,name});save(KEYS.products,products);$('newBarcode').value='';$('newName').value='';renderProducts()};
+$('productList').onclick=e=>{if(e.target.dataset.del===undefined)return;if(bill)return alert('ปิดบิลก่อนแก้ไขสินค้า');products.splice(Number(e.target.dataset.del),1);save(KEYS.products,products);renderProducts()};
+$('exportHistory').onclick=()=>{const rows=[['เลขบิล','วันที่บันทึก','วันที่เอกสาร','จำนวน SKU','จำนวนหน่วย','ผลตรวจ','หมายเหตุ'],...history.map(h=>[h.id,h.date,h.documentDate,h.items,h.qty,h.result,h.note])];const csv=rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'}));a.download='BK-SureCheck-history.csv';a.click();URL.revokeObjectURL(a.href)};
+$('backup').onclick=()=>{const blob=new Blob([JSON.stringify({version:3,products,history},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='BK-SureCheck-backup.json';a.click();URL.revokeObjectURL(a.href)};
+$('restore').onchange=async e=>{const f=e.target.files?.[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.products)||!Array.isArray(d.history))throw Error();if(!confirm('แทนที่ข้อมูลสินค้าและประวัติในอุปกรณ์นี้?'))return;products=d.products.map(normalizeProduct).filter(p=>p.code&&p.name);history=d.history;save(KEYS.products,products);save(KEYS.history,history);renderProducts();renderHistory();alert('กู้คืนข้อมูลสำเร็จ')}catch{alert('ไฟล์สำรองไม่ถูกต้อง')}e.target.value=''};
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('main section').forEach(s=>s.classList.add('hidden'));$(b.dataset.page).classList.remove('hidden');document.querySelectorAll('nav button').forEach(x=>x.classList.add('secondary'));b.classList.remove('secondary')});
+function restoreActive(){const a=load(KEYS.active,null);if(a?.bill?.lines){bill=a.bill;events=a.events||[];renderScan();$('scanStatus').textContent='กู้คืนบิลที่กำลังตรวจจากอุปกรณ์นี้แล้ว'}}
+renderProducts();renderHistory();renderDraft();restoreActive();
+if('serviceWorker'in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('./service-worker.js').then(()=>$('connection').textContent='PWA พร้อมใช้งาน').catch(()=>$('connection').textContent='ใช้งานเว็บได้ แต่ติดตั้ง Service Worker ไม่สำเร็จ')}else $('connection').textContent='โหมดเว็บ · PWA ต้องเปิดผ่าน HTTPS';
 </script>
 </body></html>
