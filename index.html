@@ -41,12 +41,12 @@ footer{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:
 <h2>1. สร้างบิลจากใบส่งสินค้า</h2>
 <p class="muted">ถ่ายภาพหรือเลือกไฟล์ใบส่งสินค้า ระบบจะอ่านข้อความและดึง SKU/จำนวนให้ตรวจทานก่อนสร้างบิล</p>
 <label>ถ่ายภาพใบส่งสินค้า</label>
-<input id="billImage" type="file" accept="image/*" capture="environment">
-<label>หรือเลือกไฟล์ PDF (ต้องแปลงเป็นภาพก่อน OCR ในเบราว์เซอร์)</label>
+<input id="billImage" type="file" accept="image/*">
+<label>หรือเลือกไฟล์ PDF (ระบบจะแปลงหน้า PDF เป็นภาพก่อน OCR)</label>
 <input id="billPdf" type="file" accept="application/pdf">
 <img id="preview" class="hidden" alt="ตัวอย่างใบส่งสินค้า">
 <div class="row" style="margin-top:8px"><button id="readBill">อ่านใบส่งสินค้าด้วย OCR</button><button id="clearImage" class="secondary">ล้างรูป</button></div>
-<div id="ocrStatus" class="notice">รองรับภาพถ่าย JPG/PNG/WebP; OCR ต้องใช้อินเทอร์เน็ตในการโหลดไลบรารีและข้อมูลภาษาในครั้งแรก</div>
+<div id="ocrStatus" class="notice">รองรับ JPG/PNG/WebP และ PDF สแกนภาพ; OCR ต้องใช้อินเทอร์เน็ตเพื่อโหลดไลบรารีและข้อมูลภาษาในครั้งแรก</div>
 </div>
 
 <div class="card">
@@ -101,7 +101,7 @@ function findProduct(code){return products.find(p=>String(p.code).trim()===Strin
 function parseCSV(text){let rows=[],row=[],v='',q=false;for(let i=0;i<text.length;i++){let c=text[i];if(c==='"'&&text[i+1]==='"'&&q){v+='"';i++}else if(c==='"')q=!q;else if(c===','&&!q){row.push(v);v=''}else if((c==='\n'||c==='\r')&&!q){if(c==='\r'&&text[i+1]==='\n')i++;row.push(v);if(row.some(x=>x.trim()))rows.push(row);row=[];v=''}else v+=c}row.push(v);if(row.some(x=>x.trim()))rows.push(row);return rows}
 function renderProducts(){ $('productList').innerHTML=`<p><b>${products.length}</b> Barcode ในฐานข้อมูล</p>`+products.slice(0,300).map((p,i)=>`<div class="item"><b>${esc(p.name)}</b><div class="muted">${esc(p.code)}</div><button class="danger" data-del="${i}" style="margin-top:6px">ลบ</button></div>`).join('');}
 function renderDraft(){
- $('draftRows').innerHTML=draft.length?`<table><thead><tr><th>SKU / Barcode</th><th>ชื่อสินค้า</th><th>จำนวน</th><th></th></tr></thead><tbody>${draft.map((x,i)=>`<tr><td><input data-field="code" data-i="${i}" value="${esc(x.code)}"></td><td><input data-field="name" data-i="${i}" value="${esc(x.name)}"></td><td><input type="number" min="1" step="1" data-field="need" data-i="${i}" value="${x.need}"></td><td><button class="danger" data-remove="${i}">ลบ</button></td></tr>`).join('')}</tbody></table>`:'<p class="muted">ยังไม่มีรายการจาก OCR</p>';
+ $('draftRows').innerHTML=draft.length?`<table><thead><tr><th>SKU / Barcode</th><th>ชื่อสินค้า</th><th>จำนวน</th><th>สถานะ</th><th></th></tr></thead><tbody>${draft.map((x,i)=>`<tr><td><input data-field="code" data-i="${i}" value="${esc(x.code)}"></td><td><input data-field="name" data-i="${i}" value="${esc(x.name)}"></td><td><input type="number" min="1" step="1" data-field="need" data-i="${i}" value="${x.need}"></td><td>${x.review?'<span class="pill" style="background:#fff0cf">ตรวจสอบ</span>':'<span class="pill">OCR</span>'}</td><td><button class="danger" data-remove="${i}">ลบ</button></td></tr>`).join('')}</tbody></table>`:'<p class="muted">ยังไม่มีรายการจาก OCR</p>';
  $('confirmBill').disabled=!!bill||!draft.length;
 }
 const BOX_CAPACITY=[{name:'B',capacity:4},{name:'D',capacity:8},{name:'M',capacity:16},{name:'L',capacity:20}];
@@ -173,30 +173,127 @@ async function loadTesseract(){
  await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';s.onload=resolve;s.onerror=()=>reject(Error('โหลดไลบรารี OCR ไม่สำเร็จ'));document.head.appendChild(s)});
  return window.Tesseract;
 }
-$('billImage').onchange=e=>{const f=e.target.files?.[0];if(!f)return;selectedImage=f;$('preview').src=URL.createObjectURL(f);$('preview').classList.remove('hidden');setStatus('เลือกรูปแล้ว พร้อมอ่าน OCR')};
-$('billPdf').onchange=()=>setStatus('เวอร์ชันนี้ยังไม่อ่าน PDF โดยตรง กรุณาบันทึกหน้าเอกสารเป็นภาพ JPG/PNG แล้วเลือกภาพแทน','warn');
-$('clearImage').onclick=()=>{$('billImage').value='';$('preview').classList.add('hidden');selectedImage=null;setStatus('รูปถูกล้างแล้ว')};
+
+let selectedFile=null, previewUrl=null;
+function setPreview(blob){
+ if(previewUrl)URL.revokeObjectURL(previewUrl);
+ previewUrl=URL.createObjectURL(blob);
+ $('preview').src=previewUrl;$('preview').classList.remove('hidden');
+}
+$('billImage').onchange=e=>{
+ const f=e.target.files?.[0];if(!f)return;
+ selectedFile=f;selectedImage=f;$('billPdf').value='';
+ setPreview(f);setStatus('เลือกรูปแล้ว พร้อมอ่าน OCR');
+};
+$('billPdf').onchange=e=>{
+ const f=e.target.files?.[0];if(!f)return;
+ selectedFile=f;selectedImage=null;$('billImage').value='';
+ $('preview').src='';$('preview').classList.add('hidden');
+ setStatus('เลือก PDF แล้ว ระบบจะแปลงหน้าเอกสารเป็นภาพก่อนอ่าน','goodtxt');
+};
+$('clearImage').onclick=()=>{
+ $('billImage').value='';$('billPdf').value='';
+ if(previewUrl)URL.revokeObjectURL(previewUrl);
+ previewUrl=null;selectedImage=null;selectedFile=null;
+ $('preview').src='';$('preview').classList.add('hidden');setStatus('ล้างไฟล์แล้ว');
+};
+async function loadPdfJs(){
+ if(window.pdfjsLib)return window.pdfjsLib;
+ await new Promise((resolve,reject)=>{
+  const s=document.createElement('script');
+  s.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+  s.onload=resolve;s.onerror=()=>reject(Error('โหลด PDF.js ไม่สำเร็จ'));document.head.appendChild(s);
+ });
+ window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+ return window.pdfjsLib;
+}
+async function pdfToCanvases(file){
+ const pdfjs=await loadPdfJs(),pdf=await pdfjs.getDocument({data:await file.arrayBuffer()}).promise,canvases=[];
+ for(let pageNo=1;pageNo<=pdf.numPages;pageNo++){
+  const page=await pdf.getPage(pageNo),viewport=page.getViewport({scale:2.2});
+  const canvas=document.createElement('canvas');canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
+  await page.render({canvasContext:canvas.getContext('2d',{willReadFrequently:true}),viewport}).promise;
+  canvases.push(canvas);
+ }
+ return canvases;
+}
+function preprocessCanvas(source){
+ const canvas=document.createElement('canvas');
+ const scale=Math.min(2,Math.max(1,1800/Math.max(source.width,source.height)));
+ canvas.width=Math.round(source.width*scale);canvas.height=Math.round(source.height*scale);
+ const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(source,0,0,canvas.width,canvas.height);
+ const image=ctx.getImageData(0,0,canvas.width,canvas.height),d=image.data;
+ for(let i=0;i<d.length;i+=4){
+  const gray=.299*d[i]+.587*d[i+1]+.114*d[i+2],v=Math.max(0,Math.min(255,(gray-118)*1.28+128));
+  d[i]=d[i+1]=d[i+2]=v;
+ }
+ ctx.putImageData(image,0,0);return canvas;
+}
+function groupOcrWords(data){
+ const lines=[];
+ for(const w of (data.words||[]).filter(x=>String(x.text||'').trim())){
+  const cy=(w.bbox.y0+w.bbox.y1)/2;
+  let line=lines.find(x=>Math.abs(x.cy-cy)<Math.max(9,(w.bbox.y1-w.bbox.y0)*.65));
+  if(!line){line={cy,words:[]};lines.push(line);}line.words.push(w);
+ }
+ return lines.sort((a,b)=>a.cy-b.cy).map(x=>x.words.sort((a,b)=>a.bbox.x0-b.bbox.x0));
+}
+function parseOcrData(data,width){
+ const rows=[];
+ for(const words of groupOcrWords(data)){
+  const si=words.findIndex(w=>/\bFG\d{3,6}\b/i.test(String(w.text||'').replace(/[^A-Za-z0-9]/g,'')));
+  if(si<0)continue;
+  const sku=(String(words[si].text).match(/FG\d{3,6}/i)||[])[0]?.toUpperCase();if(!sku)continue;
+  const after=words.slice(si+1);
+  const right=after.filter(w=>{
+   const t=String(w.text||'').replace(/[^\d]/g,'');
+   return t&&Number(t)>0&&w.bbox.x0/width>.62;
+  });
+  const nums=after.filter(w=>/^\d{1,5}$/.test(String(w.text||'').trim()));
+  const qtyWord=right[right.length-1]||nums[nums.length-1];if(!qtyWord)continue;
+  const qty=Number(String(qtyWord.text).replace(/[^\d]/g,''));if(!Number.isInteger(qty)||qty<1)continue;
+  const name=after.filter(w=>w!==qtyWord&&!/^\d+$/.test(String(w.text||'').trim()))
+    .map(w=>String(w.text).trim()).join(' ').replace(/\s+/g,' ').trim();
+  rows.push({code:sku,name,need:qty,review:!right.length||!name});
+ }
+ const merged=[];
+ for(const row of rows){const old=merged.find(x=>x.code===row.code);if(old){old.need+=row.need;old.review=true;}else merged.push(row);}
+ return merged;
+}
 $('readBill').onclick=async()=>{
- if(!selectedImage)return setStatus('กรุณาถ่ายรูปหรือเลือกภาพใบส่งสินค้าก่อน','warn');
- $('readBill').disabled=true;setStatus('กำลังโหลด OCR…');
+ if(!selectedFile)return setStatus('กรุณาถ่ายรูปหรือเลือกไฟล์ใบส่งสินค้าก่อน','warn');
+ $('readBill').disabled=true;let worker=null;
  try{
-  const T=await loadTesseract();setStatus('กำลังอ่านข้อความจากภาพ กรุณารอสักครู่…');
-  const worker=await T.createWorker('eng');const {data}=await worker.recognize(selectedImage);await worker.terminate();
-  const text=data.text||'';const id=(text.match(/(?:TF|DN|DO)[A-Z0-9-]{5,}/i)||[])[0]||'';
-  const date=(text.match(/\b\d{1,2}[\/-]\d{1,2}[\/-]\d{4}\b/)||[])[0]||'';
-  draft=parseOCR(text);
-  if(id)$('billId').value=id;if(date)$('billDate').value=date;
+  const isPdf=selectedFile.type==='application/pdf'||selectedFile.name.toLowerCase().endsWith('.pdf');
+  setStatus(isPdf?'กำลังแปลง PDF เป็นภาพ…':'กำลังเตรียมภาพสำหรับ OCR…');
+  const sources=isPdf?await pdfToCanvases(selectedFile):[selectedFile];
+  if(!sources.length)throw Error('ไม่พบหน้าเอกสารในไฟล์');
+  if(!isPdf)setPreview(selectedFile);
+  const T=await loadTesseract();setStatus('กำลังโหลดข้อมูลภาษาไทยและอังกฤษ…');
+  worker=await T.createWorker('tha+eng');
+  let allText='',allRows=[];
+  for(let i=0;i<sources.length;i++){
+   setStatus(`กำลังอ่านข้อความหน้า ${i+1}/${sources.length}…`);
+   const canvas=preprocessCanvas(sources[i]),{data}=await worker.recognize(canvas);
+   allText+='\n'+(data.text||'');allRows.push(...parseOcrData(data,canvas.width));
+  }
+  const id=(allText.match(/(?:TF|DN|DO)[A-Z0-9-]{5,}/i)||[])[0]||'';
+  const date=(allText.match(/\b\d{1,2}[\/-]\d{1,2}[\/-]\d{4}\b/)||[])[0]||'';
+  draft=allRows;if(id)$('billId').value=id;if(date)$('billDate').value=date;
   renderDraft();
-  setStatus(draft.length?`อ่านเสร็จ พบ ${draft.length} SKU · กรุณาตรวจทานทุกแถวก่อนยืนยัน`:'อ่านภาพแล้ว แต่ไม่พบแถว SKU FG ตามรูปแบบที่กำหนด กรุณาถ่ายใหม่หรือเพิ่มรายการเอง','warn');
- }catch(e){setStatus('อ่าน OCR ไม่สำเร็จ: '+e.message,'bad')}finally{$('readBill').disabled=false}
+  setStatus(draft.length?`อ่านเสร็จ พบ ${draft.length} SKU · กรุณาตรวจทานทุกแถวก่อนยืนยัน`:'อ่านเอกสารแล้ว แต่ยังแยกแถวสินค้าไม่ได้ครบ กรุณาตรวจภาพหรือเพิ่มรายการด้วยตนเอง','warn');
+ }catch(e){setStatus('อ่าน OCR ไม่สำเร็จ: '+(e?.message||e),'bad')}
+ finally{if(worker)try{await worker.terminate()}catch{}$('readBill').disabled=false;}
 };
 $('addLine').onclick=()=>addDraftRow();
-$('draftRows').oninput=e=>{const i=Number(e.target.dataset.i),f=e.target.dataset.field;if(!f||!draft[i])return;draft[i][f]=f==='need'?Number(e.target.value):e.target.value;$('confirmBill').disabled=!!bill||!draft.length};
+$('draftRows').oninput=e=>{const i=Number(e.target.dataset.i),f=e.target.dataset.field;if(!f||!draft[i])return;draft[i][f]=f==='need'?Number(e.target.value):e.target.value;draft[i].review=false;$('confirmBill').disabled=!!bill||!draft.length};
 $('draftRows').onclick=e=>{const i=Number(e.target.dataset.remove);if(e.target.dataset.remove!==undefined){draft.splice(i,1);renderDraft()}};
 $('confirmBill').onclick=()=>{
  const id=$('billId').value.trim();if(!id||!draft.length)return alert('ต้องระบุเลขบิลและรายการสินค้า');
  if(history.some(h=>h.id===id))return alert('เลขบิลนี้มีในประวัติแล้ว');
  if(draft.some(x=>!x.code.trim()||!Number.isInteger(Number(x.need))||Number(x.need)<1))return alert('ตรวจสอบ SKU และจำนวนให้ถูกต้อง');
+ if(draft.some(x=>x.review))return alert('มีรายการที่ OCR ระบุว่าต้องตรวจสอบ กรุณาแก้ไขหรือยืนยันข้อมูลในแถวนั้นก่อน');
+ if(new Set(draft.map(x=>x.code.trim().toUpperCase())).size!==draft.length)return alert('พบ SKU ซ้ำ กรุณารวมจำนวนหรือแก้ไขก่อนยืนยัน');
  bill={id,date:$('billDate').value,lines:draft.map(x=>({code:x.code.trim(),name:x.name.trim()||findProduct(x.code)?.name||'ไม่พบชื่อในฐานข้อมูล',need:Number(x.need),scanned:0}))};
  events=[];save(KEYS.active,{bill,events});renderDraft();renderScan();$('scanStatus').textContent='ยืนยันบิลแล้ว เริ่มสแกนสินค้าจริงได้';$('confirmBill').disabled=true;
 };
@@ -204,9 +301,10 @@ function recordScan(raw,source='manual'){
  if(!bill)return $('scanStatus').textContent='กรุณายืนยันบิลก่อน';
  const code=String(raw||'').trim();if(!code)return;
  const product=findProduct(code);
- const productSku=product&&(product.name.match(/\\bFG\\d{3,6}\\b/i)||[])[0];
+ const productSku=product&&(product.name.match(/\bFG\d{3,6}\b/i)||[])[0];
  const line=bill.lines.find(x=>x.code===code)|| (productSku&&bill.lines.find(x=>x.code.toUpperCase()===productSku.toUpperCase()));
  if(!line){events.push({code,valid:false,time:new Date().toISOString()});$('scanStatus').textContent='ไม่พบ Barcode ในบิล: '+code;save(KEYS.active,{bill,events});renderScan();return}
+ if(line.scanned>=line.need){events.push({code:line.code,valid:false,over:true,time:new Date().toISOString(),source});$('scanStatus').textContent='สแกนเกินจำนวนตามบิล: '+line.name;save(KEYS.active,{bill,events});renderScan();return;}
  line.scanned++;events.push({code:line.code,valid:true,time:new Date().toISOString(),source});lastScanned=events.length-1;
  $('scanStatus').textContent=`รับสินค้า ${line.name} · ${line.scanned}/${line.need}`;
  save(KEYS.active,{bill,events});renderScan();
@@ -239,6 +337,7 @@ $('backup').onclick=()=>{const blob=new Blob([JSON.stringify({version:3,products
 $('restore').onchange=async e=>{const f=e.target.files?.[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.products)||!Array.isArray(d.history))throw Error();if(!confirm('แทนที่ข้อมูลสินค้าและประวัติในอุปกรณ์นี้?'))return;products=d.products.map(normalizeProduct).filter(p=>p.code&&p.name);history=d.history;save(KEYS.products,products);save(KEYS.history,history);renderProducts();renderHistory();alert('กู้คืนข้อมูลสำเร็จ')}catch{alert('ไฟล์สำรองไม่ถูกต้อง')}e.target.value=''};
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('main section').forEach(s=>s.classList.add('hidden'));$(b.dataset.page).classList.remove('hidden');document.querySelectorAll('nav button').forEach(x=>x.classList.add('secondary'));b.classList.remove('secondary')});
 function restoreActive(){const a=load(KEYS.active,null);if(a?.bill?.lines){bill=a.bill;events=a.events||[];renderScan();$('scanStatus').textContent='กู้คืนบิลที่กำลังตรวจจากอุปกรณ์นี้แล้ว'}}
+window.addEventListener('beforeunload',()=>{if(stream)stream.getTracks().forEach(t=>t.stop());if(previewUrl)URL.revokeObjectURL(previewUrl)});
 renderProducts();renderHistory();renderDraft();restoreActive();
 if('serviceWorker'in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('./service-worker.js').then(()=>$('connection').textContent='PWA พร้อมใช้งาน').catch(()=>$('connection').textContent='ใช้งานเว็บได้ แต่ติดตั้ง Service Worker ไม่สำเร็จ')}else $('connection').textContent='โหมดเว็บ · PWA ต้องเปิดผ่าน HTTPS';
 </script>

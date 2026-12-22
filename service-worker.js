@@ -1,4 +1,4 @@
-const CACHE='bk-surecheck-v3-3-logo';
+const CACHE='bk-surecheck-v3-4-ocr';
 const CORE=['./','./index.html','./manifest.json','./logo.png','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(CORE)).then(()=>self.skipWaiting()));
