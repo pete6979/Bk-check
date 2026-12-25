@@ -1,12 +1,14 @@
 {
   "name": "BK SureCheck",
   "short_name": "SureCheck",
-  "description": "ระบบสร้างบิลจากใบส่งสินค้าและตรวจสอบสินค้าแบบ One-pass Scan",
+  "description": "ระบบตรวจสอบการหยิบสินค้าจาก Temporary Delivery Note และสแกน Barcode",
+  "lang": "th-TH",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#123047",
-  "theme_color": "#123047",
+  "orientation": "any",
+  "background_color": "#f2f7f2",
+  "theme_color": "#176b3a",
   "icons": [
     {
       "src": "./icon-192.png",
